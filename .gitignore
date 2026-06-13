@@ -1,0 +1,59 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+release/
+out/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Environment and secrets
+.env
+.env.local
+.env.production
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# Runtime and user-generated data
+data/workspace.sqlite
+data/workspace.sqlite.*
+data/users/
+data/phase*_verify_result.json
+data/*_verify_result.json
+memory_store.json
+document_store.json
+*.db
+
+# Temporary and verification artifacts
+tmp/
+temp/
+temp_ocr/
+coverage/
+phase*_verify_tmp/
+.phase*_verify_tmp/
+
+# Local OCR language data (downloaded by Tesseract when needed)
+eng.traineddata
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

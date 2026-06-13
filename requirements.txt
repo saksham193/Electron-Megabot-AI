@@ -1,0 +1,10 @@
+# Python dependencies for Megabot subprocess services
+# Install: python -m pip install -r requirements.txt
+
+faiss-cpu
+numpy
+pypdf
+pyttsx3
+sentence-transformers
+sounddevice
+vosk

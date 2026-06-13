@@ -1,0 +1,2 @@
+# Runtime data directory
+# workspace.sqlite and users/ are created at runtime and gitignored.

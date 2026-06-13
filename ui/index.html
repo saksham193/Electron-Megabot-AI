@@ -1,0 +1,297 @@
+<!doctype html>
+<html>
+<head>
+    <meta http-equiv="Content-Security-Policy"
+content="
+default-src 'self' http://localhost:11434 https://api.openai.com;
+script-src 'self' 'unsafe-inline';
+style-src 'self' 'unsafe-inline';
+font-src 'self' data:;
+">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Electron Megabot</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+
+</head>
+<body class="dark">
+    <div id="loginScreen" class="login-screen">
+        <div class="login-card">
+            <h2>Megabot Workspace</h2>
+            <p class="login-subtitle">Local accounts only. Your data stays on this device.</p>
+            <div class="login-tabs">
+                <button id="loginTabBtn" class="login-tab active" type="button">Login</button>
+                <button id="createTabBtn" class="login-tab" type="button">Create Account</button>
+            </div>
+            <form id="loginForm" class="login-form">
+                <input id="loginUsername" placeholder="Username" autocomplete="username" />
+                <input id="loginPassword" type="password" placeholder="Password" autocomplete="current-password" />
+                <label class="remember-row"><input type="checkbox" id="rememberUser" /> Remember user</label>
+                <button type="submit" class="login-primary">Login</button>
+            </form>
+            <form id="createForm" class="login-form hidden">
+                <input id="createUsername" placeholder="Username" autocomplete="username" />
+                <input id="createPassword" type="password" placeholder="Password" autocomplete="new-password" />
+                <input id="createBio" placeholder="Bio (optional)" />
+                <button type="submit" class="login-primary">Create Account</button>
+            </form>
+            <div id="loginError" class="login-error hidden"></div>
+            <div class="switch-user-block">
+                <label for="switchUserSelect">Switch user</label>
+                <select id="switchUserSelect"></select>
+            </div>
+        </div>
+    </div>
+
+    <div id="app" class="hidden">
+        <aside id="sidebar" class="sidebar">
+            <button id="sidebarToggle" class="sidebar-toggle" type="button" title="Collapse sidebar">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="sidebar-profile" id="sidebarProfile">
+                <div class="profile-avatar" id="profileAvatar">M</div>
+                <div class="profile-meta">
+                    <div class="profile-name" id="profileName">User</div>
+                    <div class="profile-bio" id="profileBio">Workspace profile</div>
+                </div>
+            </div>
+            <button id="newChatBtn" class="sidebar-action" type="button">
+                <i class="fas fa-plus"></i> New Chat
+            </button>
+            <div class="sidebar-section-label">Chat History</div>
+            <input id="chatSearchInput" class="sidebar-search" placeholder="Search chats" />
+            <div id="chatHistoryList" class="chat-history-list"></div>
+            <button id="sidebarSettingsBtn" class="sidebar-footer-btn" type="button">
+                <i class="fas fa-cog"></i> Settings
+            </button>
+            <button id="logoutBtn" class="sidebar-footer-btn secondary" type="button">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </aside>
+
+        <div class="app-main">
+        <header class="topbar">
+            <div class="brand">
+                <div class="logo-container">
+                    <div class="logo-icon" id="logoIcon">
+                        <svg viewBox="0 0 100 100" class="megabot-svg">
+                            <defs>
+                                <linearGradient id="metalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" style="stop-color:#fdfbfb;stop-opacity:1" />
+                                    <stop offset="50%" style="stop-color:#ebedee;stop-opacity:1" />
+                                    <stop offset="51%" style="stop-color:#aebcbf;stop-opacity:1" />
+                                    <stop offset="100%" style="stop-color:#dfe5e8;stop-opacity:1" />
+                                </linearGradient>
+                                <linearGradient id="darkFace" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" style="stop-color:#2c3e50;stop-opacity:1" />
+                                    <stop offset="100%" style="stop-color:#000000;stop-opacity:1" />
+                                </linearGradient>
+                                <filter id="blueGlow" height="300%" width="300%" x="-75%" y="-75%">
+                                    <feMorphology operator="dilate" radius="2" in="SourceAlpha" result="thicken" />
+                                    <feGaussianBlur in="thicken" stdDeviation="3" result="blurred" />
+                                    <feFlood flood-color="#00e5ff" result="glowColor" />
+                                    <feComposite in="glowColor" in2="blurred" operator="in" result="softGlow_colored" />
+                                    <feMerge>
+                                        <feMergeNode in="softGlow_colored"/>
+                                        <feMergeNode in="SourceGraphic"/>
+                                    </feMerge>
+                                </filter>
+                            </defs>
+                            
+                            <path d="M50 5 L88 25 L88 60 L50 95 L12 60 L12 25 Z" fill="url(#metalGrad)" stroke="#607d8b" stroke-width="1" />
+                            <path d="M50 22 L76 38 L76 65 L50 82 L24 65 L24 38 Z" fill="url(#darkFace)" />
+                            <rect x="47" y="10" width="6" height="15" fill="#00e5ff" class="sensor-light" filter="url(#blueGlow)" />
+                            <path d="M28 48 L45 54 L28 60 Z" fill="#00e5ff" class="eye-left" filter="url(#blueGlow)" />
+                            <path d="M72 48 L55 54 L72 60 Z" fill="#00e5ff" class="eye-right" filter="url(#blueGlow)" />
+                            <path d="M45 86 L55 86 L50 92 Z" fill="#37474f" />
+                        </svg>
+                    </div>
+                    <div class="logo-text">
+                        <div class="logo-name">MEGABOT</div>
+                        <div class="logo-subtitle">— Your Intelligent AI Assistant</div>
+                    </div>
+                </div>
+            </div>
+            <div class="right">
+                <button id="settingsBtn">Settings</button>
+            </div>
+        </header>
+        
+        <main class="chat-area" id="chatArea">
+            <div class="welcome">
+                <div class="welcome-logo-container">
+                    <div class="welcome-logo">
+                        <svg viewBox="0 0 100 100" style="width:100%; height:100%;">
+                            <use href="#logoIcon" /> 
+                            <path d="M50 5 L88 25 L88 60 L50 95 L12 60 L12 25 Z" fill="url(#metalGrad)" stroke="#607d8b" stroke-width="1" />
+                            <path d="M50 22 L76 38 L76 65 L50 82 L24 65 L24 38 Z" fill="url(#darkFace)" />
+                            <rect x="47" y="10" width="6" height="15" fill="#00e5ff" class="sensor-light" style="animation-duration: 4s;" />
+                            <path d="M28 48 L45 54 L28 60 Z" fill="#00e5ff" class="eye-left" />
+                            <path d="M72 48 L55 54 L72 60 Z" fill="#00e5ff" class="eye-right" />
+                        </svg>
+                    </div>
+                    <div class="welcome-text">
+                        <h2>Hi — I'm Megabot</h2>
+                        <p>Your student assistant. Ask me to summarise notes, plan study sessions, solve problems, make to‑do lists, and more.</p>
+                    </div>
+                </div>
+                <div class="ai-features">
+                    <div class="feature"><i class="fas fa-brain"></i><span>Machine Learning</span></div>
+                    <div class="feature"><i class="fas fa-comments"></i><span>Natural Language</span></div>
+                    <div class="feature"><i class="fas fa-bolt"></i><span>Fast Response</span></div>
+                </div>
+                <div class="ai-status">
+                    <div class="status-dot"></div>
+                    <span>AI System: Ready • Local Ollama: Active</span>
+                </div>
+            </div>
+        </main>
+ <footer class="composer">
+  <div class="input-wrapper">
+    <input type="file" id="fileInput" hidden />
+    <div
+  id="micBtn"
+  class="icon-btn mic"
+  title="Voice input"
+  role="button"
+  tabindex="0"
+>
+  <i class="fas fa-microphone"></i>
+</div>
+    </button>
+    <div id="micWave" class="mic-wave hidden">
+  <span></span><span></span><span></span><span></span><span></span>
+</div>
+
+    <button id="attachBtn" class="icon-btn attach" title="Attach file">
+    <i class="fas fa-paperclip"></i>
+    </button>
+<div id="filePreview" class="file-preview hidden"></div>
+
+    <textarea
+      id="prompt"
+      placeholder="Type or speak your question..."
+      rows="1"
+    ></textarea>
+
+    <button id="send" class="send-btn">Send</button>
+
+  </div>
+</footer>
+        </div>
+    </div>
+    
+    <div id="settingsModal" class="modal hidden">
+        <div class="modal-content">
+            <h3><i class="fas fa-cog" style="margin-right: 8px;"></i> Settings</h3>
+            <div class="settings-section">
+                <h4>Account</h4>
+                <input id="accountUsername" placeholder="Username" />
+                <input id="accountBio" placeholder="Bio" />
+                <input id="accountAvatar" placeholder="Profile picture URL or emoji" />
+                <button id="saveAccountProfile" type="button">Save Profile</button>
+                <input id="currentPassword" type="password" placeholder="Current password" />
+                <input id="newPassword" type="password" placeholder="New password" />
+                <button id="changePasswordBtn" type="button">Change Password</button>
+                <input id="deleteAccountPassword" type="password" placeholder="Password to delete account" />
+                <button id="deleteAccountBtn" type="button" class="danger-btn">Delete Account</button>
+                <button id="switchUserBtn" type="button">Switch User</button>
+            </div>
+            <div class="settings-section">
+                <h4>Assistant</h4>
+            <label><input type="checkbox" id="useOllama" checked /> Use local Ollama (recommended)</label>
+            <label><input type="checkbox" id="autoReadResponses" /> Auto Read Responses</label>
+            <label><input type="checkbox" id="wakeWordEnabled" /> Wake Word Enabled</label>
+            <input id="ollamaModel" placeholder="e.g., llama2" value="llama2" />
+            <input id="apiKeyInput" placeholder="Paste your OpenAI API key here" type="password" />
+            </div>
+            <div class="modal-actions">
+                <button id="saveSettings">Save Settings</button>
+                <button id="closeSettings">Close</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsModal = document.getElementById('settingsModal');
+    const closeSettings = document.getElementById('closeSettings');
+    const saveSettings = document.getElementById('saveSettings');
+    const useOllama = document.getElementById('useOllama');
+    const autoReadResponses = document.getElementById('autoReadResponses');
+    const wakeWordEnabled = document.getElementById('wakeWordEnabled');
+    const ollamaModel = document.getElementById('ollamaModel');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+
+    async function loadSettings() {
+        if (!window.settings) return;
+
+        const settings = await window.settings.get();
+        useOllama.checked = Boolean(settings.use_ollama);
+        autoReadResponses.checked = Boolean(settings.auto_read_responses);
+        wakeWordEnabled.checked = Boolean(settings.wake_word_enabled);
+        ollamaModel.value = settings.ollama_model || 'llama3.2:3b';
+        apiKeyInput.value = settings.openai_api_key || '';
+    }
+
+    settingsBtn.addEventListener('click', async () => {
+        await loadSettings();
+        settingsModal.classList.remove('hidden');
+    });
+
+    closeSettings.addEventListener('click', () => {
+        settingsModal.classList.add('hidden');
+    });
+
+    saveSettings.addEventListener('click', async () => {
+        if (window.settings) {
+            const result = await window.settings.save({
+                use_ollama: useOllama.checked,
+                ollama_model: ollamaModel.value.trim() || 'llama3.2:3b',
+                openai_api_key: apiKeyInput.value.trim(),
+                auto_read_responses: autoReadResponses.checked,
+                wake_word_enabled: wakeWordEnabled.checked
+            });
+
+            window.dispatchEvent(new CustomEvent('megabot-settings-saved', {
+                detail: result.settings
+            }));
+        }
+
+        settingsModal.classList.add('hidden');
+        alert('Settings saved!');
+    });
+
+    window.addEventListener('click', (e) => {
+        if (e.target === settingsModal) {
+            settingsModal.classList.add('hidden');
+        }
+    });
+
+
+        // NEW LOGO INTERACTION
+        logoIcon.addEventListener('click', () => {
+            // Spin the robot head
+            const svg = logoIcon.querySelector('svg');
+            svg.style.transition = 'transform 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55)';
+            svg.style.transform = 'rotate(360deg) scale(1.2)';
+            
+            // Eyes turn red momentarily
+            const eyes = logoIcon.querySelectorAll('.eye-left, .eye-right');
+            eyes.forEach(e => e.style.fill = '#ff5252');
+            
+            setTimeout(() => {
+                svg.style.transform = 'rotate(0deg) scale(1)';
+                eyes.forEach(e => e.style.fill = '#00e5ff');
+            }, 600);
+        });
+        
+        window.addEventListener('click', (e) => { if (e.target === settingsModal) settingsModal.classList.add('hidden'); });
+    </script>
+
+<script src="workspace.js"></script>
+<script src="renderer.js"></script>
+</body>
+</html>

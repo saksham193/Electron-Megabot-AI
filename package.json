@@ -1,0 +1,26 @@
+{
+  "name": "megabot-desktop-assistant",
+  "version": "1.0.0",
+  "description": "Megabot — AI-powered desktop assistant with voice, memory, workspace, and automation",
+  "main": "main.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "electron .",
+    "verify": "node phase11_verify.js && node phase15_verify.js"
+  },
+  "dependencies": {
+    "canvas": "^3.2.1",
+    "electron": "^25.9.8",
+    "fs-extra": "^11.3.3",
+    "node-fetch": "^2.7.0",
+    "openai": "^6.17.0",
+    "os": "^0.1.2",
+    "path": "^0.12.7",
+    "pdf-parse": "^1.1.1",
+    "pdf-poppler": "^0.2.3",
+    "pdfjs-dist": "^3.11.174",
+    "sql.js": "^1.14.1",
+    "tesseract.js": "^7.0.0",
+    "yauzl": "^2.10.0"
+  }
+}
