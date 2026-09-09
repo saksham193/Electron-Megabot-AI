@@ -1,0 +1,111 @@
+appId: com.megabot.desktopassistant
+productName: Megabot
+copyright: Copyright (c) 2026 Megabot
+
+asar: false
+npmRebuild: false
+buildDependenciesFromSource: false
+detectUpdateChannel: false
+generateUpdatesFilesForAllChannels: false
+publish: []
+
+directories:
+  output: release-installer/1.0.0
+  buildResources: assets
+
+files:
+  - from: .
+    to: .
+    filter:
+      - main.js
+      - preload.js
+      - package.json
+      - package-lock.json
+      - .env.example
+      - README.md
+      - CHANGELOG.md
+      - LICENSE
+      - PRIVACY.md
+      - RELEASE_NOTES.md
+      - THIRD_PARTY_NOTICES.md
+      - UPDATE_POLICY.md
+      - python-requirements-runtime.txt
+      - requirements.txt
+      - services/**
+      - ui/**
+      - node_modules/**
+      - "!**/.git/**"
+      - "!**/.agents/**"
+      - "!**/.codex/**"
+      - "!**/.venv/**"
+      - "!**/__pycache__/**"
+      - "!**/*.pyc"
+      - "!**/*.pyo"
+      - "!**/*.log"
+      - "!**/*.sqlite"
+      - "!**/*.sqlite-*"
+      - "!**/*.db"
+      - "!**/data/**"
+      - "!**/ocr/**"
+      - "!**/temp_ocr/**"
+      - "!**/tmp/**"
+      - "!**/temp/**"
+      - "!**/release/**"
+      - "!**/release-input/**"
+      - "!**/release-distribution/**"
+      - "!**/release-installer/**"
+      - "!**/document_store.json"
+      - "!**/memory_store.json"
+      - "!**/settings.json"
+      - "!**/credentials.json"
+      - "!**/phase*_verify*.js"
+      - "!**/phase*_verify*.json"
+      - "!**/phase*_harness*.js"
+      - "!**/github_release_verify.js"
+      - "!**/verify_runner_app/**"
+      - "!**/*fixture*"
+      - "!**/*marker*"
+      - "!**/*.p12"
+      - "!**/*.pfx"
+      - "!**/certs/**"
+      - "!**/signing/**"
+
+extraResources:
+  - from: release-input/workers
+    to: workers
+    filter:
+      - "**/*"
+      - "!**/__pycache__/**"
+      - "!**/*.pyc"
+      - "!**/*.pyo"
+      - "!**/*.log"
+  - from: ocr
+    to: bin
+    filter:
+      - "**/*"
+      - "!**/*.log"
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: assets/megabot.ico
+  executableName: Megabot
+  requestedExecutionLevel: asInvoker
+  forceCodeSigning: false
+  legalTrademarks: Megabot
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Megabot
+  uninstallDisplayName: Megabot 1.0.0
+  deleteAppDataOnUninstall: false
+  differentialPackage: false
+  runAfterFinish: false
+  artifactName: Megabot-${version}-${arch}-Setup.${ext}

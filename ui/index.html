@@ -4,9 +4,15 @@
     <meta http-equiv="Content-Security-Policy"
 content="
 default-src 'self' http://localhost:11434 https://api.openai.com;
-script-src 'self' 'unsafe-inline';
+script-src 'self';
 style-src 'self' 'unsafe-inline';
+img-src 'self' data: blob:;
 font-src 'self' data:;
+media-src 'self' blob:;
+connect-src 'self' http://127.0.0.1:* https://api.openai.com;
+object-src 'none';
+base-uri 'none';
+form-action 'self';
 ">
 
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -204,7 +210,9 @@ font-src 'self' data:;
             <label><input type="checkbox" id="autoReadResponses" /> Auto Read Responses</label>
             <label><input type="checkbox" id="wakeWordEnabled" /> Wake Word Enabled</label>
             <input id="ollamaModel" placeholder="e.g., llama2" value="llama2" />
-            <input id="apiKeyInput" placeholder="Paste your OpenAI API key here" type="password" />
+            <input id="apiKeyInput" placeholder="Enter OpenAI API key" type="password" autocomplete="off" />
+            <div id="apiKeyStatus" class="settings-status">API key not configured.</div>
+            <button id="clearApiKeyBtn" type="button">Clear OpenAI API Key</button>
             </div>
             <div class="modal-actions">
                 <button id="saveSettings">Save Settings</button>
@@ -213,84 +221,7 @@ font-src 'self' data:;
         </div>
     </div>
     
-    <script>
-        
-    const settingsBtn = document.getElementById('settingsBtn');
-    const settingsModal = document.getElementById('settingsModal');
-    const closeSettings = document.getElementById('closeSettings');
-    const saveSettings = document.getElementById('saveSettings');
-    const useOllama = document.getElementById('useOllama');
-    const autoReadResponses = document.getElementById('autoReadResponses');
-    const wakeWordEnabled = document.getElementById('wakeWordEnabled');
-    const ollamaModel = document.getElementById('ollamaModel');
-    const apiKeyInput = document.getElementById('apiKeyInput');
-
-    async function loadSettings() {
-        if (!window.settings) return;
-
-        const settings = await window.settings.get();
-        useOllama.checked = Boolean(settings.use_ollama);
-        autoReadResponses.checked = Boolean(settings.auto_read_responses);
-        wakeWordEnabled.checked = Boolean(settings.wake_word_enabled);
-        ollamaModel.value = settings.ollama_model || 'llama3.2:3b';
-        apiKeyInput.value = settings.openai_api_key || '';
-    }
-
-    settingsBtn.addEventListener('click', async () => {
-        await loadSettings();
-        settingsModal.classList.remove('hidden');
-    });
-
-    closeSettings.addEventListener('click', () => {
-        settingsModal.classList.add('hidden');
-    });
-
-    saveSettings.addEventListener('click', async () => {
-        if (window.settings) {
-            const result = await window.settings.save({
-                use_ollama: useOllama.checked,
-                ollama_model: ollamaModel.value.trim() || 'llama3.2:3b',
-                openai_api_key: apiKeyInput.value.trim(),
-                auto_read_responses: autoReadResponses.checked,
-                wake_word_enabled: wakeWordEnabled.checked
-            });
-
-            window.dispatchEvent(new CustomEvent('megabot-settings-saved', {
-                detail: result.settings
-            }));
-        }
-
-        settingsModal.classList.add('hidden');
-        alert('Settings saved!');
-    });
-
-    window.addEventListener('click', (e) => {
-        if (e.target === settingsModal) {
-            settingsModal.classList.add('hidden');
-        }
-    });
-
-
-        // NEW LOGO INTERACTION
-        logoIcon.addEventListener('click', () => {
-            // Spin the robot head
-            const svg = logoIcon.querySelector('svg');
-            svg.style.transition = 'transform 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55)';
-            svg.style.transform = 'rotate(360deg) scale(1.2)';
-            
-            // Eyes turn red momentarily
-            const eyes = logoIcon.querySelectorAll('.eye-left, .eye-right');
-            eyes.forEach(e => e.style.fill = '#ff5252');
-            
-            setTimeout(() => {
-                svg.style.transform = 'rotate(0deg) scale(1)';
-                eyes.forEach(e => e.style.fill = '#00e5ff');
-            }, 600);
-        });
-        
-        window.addEventListener('click', (e) => { if (e.target === settingsModal) settingsModal.classList.add('hidden'); });
-    </script>
-
+<script src="settings.js"></script>
 <script src="workspace.js"></script>
 <script src="renderer.js"></script>
 </body>

@@ -1,9 +1,10 @@
 const fs = require("fs");
 const path = require("path");
 const initSqlJs = require("sql.js");
+const { getDataDir, getWorkspaceDbPath } = require("./runtimePaths");
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const DB_PATH = path.join(DATA_DIR, "workspace.sqlite");
+const DATA_DIR = getDataDir();
+const DB_PATH = getWorkspaceDbPath();
 
 let db = null;
 let SQL = null;

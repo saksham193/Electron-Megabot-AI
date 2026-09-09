@@ -1,8 +1,9 @@
 const fs = require("fs");
 const path = require("path");
 const { normalizeText } = require("./fileSearch");
+const { getDataDir } = require("./runtimePaths");
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_DIR = getDataDir();
 let activeUserId = null;
 
 function getUserDataDir() {

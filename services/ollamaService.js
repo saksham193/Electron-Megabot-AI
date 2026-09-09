@@ -5,6 +5,8 @@ const OLLAMA_URL = process.env.OLLAMA_URL || 'http://127.0.0.1:11434';
 const net = require('net');
 const { URL } = require('url');
 
+const MAX_SAFE_ERROR_MESSAGE_CHARS = 240;
+
 function parseHostPort(urlStr) {
   try {
     const u = new URL(urlStr);
@@ -39,21 +41,59 @@ function makeTimeoutError(message) {
   return err;
 }
 
+function sanitizeText(value, maxLength = MAX_SAFE_ERROR_MESSAGE_CHARS) {
+  const text = typeof value === 'string' ? value : String(value || '');
+  return text
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/Bearer\s+[^\s]+/gi, 'Bearer [redacted]')
+    .trim()
+    .slice(0, maxLength);
+}
+
+function sanitizeError(err, metadata = {}) {
+  const name = sanitizeText(metadata.name || err?.name || 'Error', 80) || 'Error';
+  const code = sanitizeText(metadata.code || err?.code || '', 80) || undefined;
+  const status = Number.isFinite(Number(metadata.status)) ? Number(metadata.status) : undefined;
+
+  let message = metadata.message;
+  if (!message) {
+    if (err?.name === 'AbortError') {
+      message = 'Ollama request timed out.';
+    } else if (err instanceof SyntaxError) {
+      message = 'Ollama returned malformed JSON.';
+    } else if (typeof err?.message === 'string' && err.message) {
+      message = err.message;
+    } else if (err?.code) {
+      message = `Ollama request failed with code ${err.code}.`;
+    } else {
+      message = 'Ollama request failed.';
+    }
+  }
+
+  const safe = {
+    model: metadata.model,
+    name,
+    message: sanitizeText(message),
+  };
+
+  if (code) safe.code = code;
+  if (status !== undefined) safe.status = status;
+  if (Number.isFinite(Number(metadata.durationMs))) safe.durationMs = Number(metadata.durationMs);
+
+  return safe;
+}
+
 async function queryOllama(conversation, model = 'llama3', options = {}) {
-  const requestId = options.requestId || 'OLLAMA';
   const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 0;
-  const logPrefix = `[${requestId}] [Ollama]`;
   const controller = timeoutMs > 0 ? new AbortController() : null;
   let timeout = null;
+  const startedAt = Date.now();
 
   try {
     const prompt = conversation
       .map(m => `${m.role}: ${m.content}`)
       .join('\n');
-
-    console.log(`${logPrefix} model:`, model);
-    console.log(`${logPrefix} prompt length:`, prompt.length);
-    console.log(`${logPrefix} prompt preview:`, prompt.slice(0, 300));
 
     if (controller) {
       timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -72,26 +112,39 @@ async function queryOllama(conversation, model = 'llama3', options = {}) {
 
     const rawBody = await res.clone().text();
 
-    console.log(`${logPrefix} HTTP status:`, res.status);
-    console.log(`${logPrefix} raw response body:`, rawBody);
-
     if (!res.ok) {
-      console.error(`${logPrefix} error payload:`, rawBody);
+      console.error('[Ollama] Request failed', sanitizeError(null, {
+        model,
+        name: 'OllamaHttpError',
+        code: 'OLLAMA_HTTP_ERROR',
+        status: res.status,
+        message: 'Ollama returned a non-2xx HTTP status.',
+        durationMs: Date.now() - startedAt,
+      }));
       return null;
     }
 
-    const data = await res.json();
+    const data = JSON.parse(rawBody);
+    const generatedText = data.response || '';
 
     return {
-      text: data.response || ''
+      text: generatedText
     };
   } catch (err) {
     if (err?.name === 'AbortError') {
-      console.error(`${logPrefix} timeout after ${timeoutMs}ms`);
+      console.error('[Ollama] Request failed', sanitizeError(err, {
+        model,
+        code: 'QUERY_TIMEOUT',
+        message: `Ollama query timed out after ${timeoutMs}ms.`,
+        durationMs: Date.now() - startedAt,
+      }));
       throw makeTimeoutError('Ollama query timed out');
     }
 
-    console.error(`${logPrefix} error:`, err);
+    console.error('[Ollama] Request failed', sanitizeError(err, {
+      model,
+      durationMs: Date.now() - startedAt,
+    }));
     return null;
   } finally {
     if (timeout) clearTimeout(timeout);

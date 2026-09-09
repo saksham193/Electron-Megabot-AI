@@ -88,6 +88,10 @@ function uniqueExisting(paths) {
 }
 
 function startMenuRoots() {
+  if (process.env.MEGABOT_DISCOVERY_ROOT) {
+    return uniqueExisting([path.resolve(process.env.MEGABOT_DISCOVERY_ROOT)]);
+  }
+
   return uniqueExisting([
     path.join(process.env.APPDATA || "", "Microsoft", "Windows", "Start Menu", "Programs"),
     path.join(process.env.ProgramData || "C:\\ProgramData", "Microsoft", "Windows", "Start Menu", "Programs"),
@@ -97,6 +101,10 @@ function startMenuRoots() {
 }
 
 function programRoots() {
+  if (process.env.MEGABOT_DISCOVERY_ROOT) {
+    return [];
+  }
+
   return uniqueExisting([
     path.join(process.env.ProgramFiles || "C:\\Program Files"),
     path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)"),
@@ -216,6 +224,7 @@ function walk(root, options = {}) {
 }
 
 function queryRegistryKey(keyPath) {
+  if (process.env.MEGABOT_DISCOVERY_ROOT) return Promise.resolve("");
   if (process.platform !== "win32") return Promise.resolve("");
 
   return new Promise((resolve) => {

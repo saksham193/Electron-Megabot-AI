@@ -173,6 +173,9 @@ async function handleLoginSuccess(user) {
   showLoginError("");
   showAppShell(true);
   updateSidebarProfile(user);
+  window.dispatchEvent(new CustomEvent("megabot-workspace-login", {
+    detail: { userId: user?.id || null },
+  }));
   await refreshChatHistory();
 
   if (!activeChatId) {
@@ -277,6 +280,9 @@ function bindWorkspaceUi() {
   });
 
   document.getElementById("logoutBtn")?.addEventListener("click", async () => {
+    window.dispatchEvent(new CustomEvent("megabot-workspace-logout", {
+      detail: { reason: "logout" },
+    }));
     await api.logout();
     activeChatId = null;
     showAppShell(false);
@@ -336,12 +342,18 @@ function bindWorkspaceUi() {
       return;
     }
 
+    window.dispatchEvent(new CustomEvent("megabot-workspace-logout", {
+      detail: { reason: "delete-account" },
+    }));
     activeChatId = null;
     showAppShell(false);
     await populateSwitchUsers();
   });
 
   document.getElementById("switchUserBtn")?.addEventListener("click", async () => {
+    window.dispatchEvent(new CustomEvent("megabot-workspace-logout", {
+      detail: { reason: "switch-user" },
+    }));
     await api.logout();
     activeChatId = null;
     document.getElementById("settingsModal")?.classList.add("hidden");

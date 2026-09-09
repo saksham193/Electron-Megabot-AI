@@ -35,6 +35,10 @@ function uniqueExisting(paths) {
 }
 
 function commonRoots() {
+  if (process.env.MEGABOT_DISCOVERY_ROOT) {
+    return uniqueExisting([path.resolve(process.env.MEGABOT_DISCOVERY_ROOT)]);
+  }
+
   const home = os.homedir();
   return uniqueExisting([
     process.cwd(),
@@ -46,6 +50,10 @@ function commonRoots() {
 
 function resolveKnownFolder(name) {
   const cleaned = normalizeText(name);
+  if (process.env.MEGABOT_DISCOVERY_ROOT) {
+    return path.resolve(process.env.MEGABOT_DISCOVERY_ROOT);
+  }
+
   const home = os.homedir();
 
   if (cleaned.includes("download")) return path.join(home, "Downloads");

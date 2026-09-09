@@ -1,6 +1,7 @@
 const { spawn } = require("child_process");
 const path = require("path");
 const fs = require("fs");
+const { safeErrorMetadata, sanitizeText } = require("./safeLog");
 
 let wakeProcess = null;
 let wakeCallback = null;
@@ -11,9 +12,23 @@ let restartTimer = null;
 const RESTART_DELAY_MS = 1500;
 
 function pythonCommand() {
-  return process.platform === "win32"
-    ? path.join(process.cwd(), ".venv", "Scripts", "python.exe")
-    : "python3";
+  if (process.env.MEGABOT_WAKE_PYTHON_CMD) {
+    return process.env.MEGABOT_WAKE_PYTHON_CMD;
+  }
+
+  if (process.platform !== "win32") return "python3";
+
+  const candidates = [
+    path.join(process.resourcesPath || "", "workers", "python", "python.exe"),
+    path.join(__dirname, "..", ".venv", "Scripts", "python.exe"),
+    path.join(process.cwd(), ".venv", "Scripts", "python.exe"),
+  ];
+
+  for (const candidate of candidates) {
+    if (candidate && fs.existsSync(candidate)) return candidate;
+  }
+
+  return "python";
 }
 
 function clearRestartTimer() {
@@ -33,6 +48,13 @@ function scheduleRestart() {
 }
 
 function start(onWake) {
+  if (process.env.MEGABOT_DISABLE_MICROPHONE === "1" || process.env.MEGABOT_SMOKE_TEST === "1") {
+    console.log("[WAKE] Unavailable", {
+      code: "MICROPHONE_DISABLED",
+    });
+    return false;
+  }
+
   wakeCallback = typeof onWake === "function" ? onWake : wakeCallback;
   desiredRunning = true;
   intentionallyStopped = false;
@@ -44,18 +66,42 @@ function start(onWake) {
   const scriptPath = path.join(__dirname, "wake_word_service.py");
 
   if (!fs.existsSync(scriptPath)) {
-    console.error("[WAKE] wake_word_service.py not found");
+    console.error("[WAKE] Service unavailable", {
+      code: "SERVICE_SCRIPT_MISSING",
+    });
     return false;
   }
 
   clearRestartTimer();
 
+  const packagedWorker = process.resourcesPath
+    ? path.join(process.resourcesPath, "workers", "wake-word", "wake-word-service.exe")
+    : "";
+  const packagedModel = process.resourcesPath
+    ? path.join(process.resourcesPath, "workers", "models", "vosk-model-small-en-us-0.15")
+    : "";
+  const launch = packagedWorker && fs.existsSync(packagedWorker)
+    ? {
+      command: packagedWorker,
+      args: [],
+      env: { ...process.env, MEGABOT_VOSK_MODEL_PATH: packagedModel },
+    }
+    : {
+      command: pythonCommand(),
+      args: [scriptPath],
+      env: process.env,
+    };
+
   try {
-    wakeProcess = spawn(pythonCommand(), [scriptPath], {
+    wakeProcess = spawn(launch.command, launch.args, {
       stdio: ["ignore", "pipe", "pipe"],
+      env: launch.env,
     });
   } catch (err) {
-    console.error("[WAKE] Failed to spawn:", err?.message || err);
+    console.error("[WAKE] Failed to spawn", safeErrorMetadata(err, {
+      component: "wake-word",
+      operation: "spawn",
+    }));
     wakeProcess = null;
     scheduleRestart();
     return false;
@@ -80,16 +126,22 @@ function start(onWake) {
         }
 
         if (parsed.type === "error") {
-          console.error("[WAKE] Error:", parsed.error);
+          console.error("[WAKE] Error", {
+            message: sanitizeText(parsed.error),
+          });
         }
       } catch {
-        console.log("[WAKE]", line);
+        console.log("[WAKE] Worker message", {
+          message: sanitizeText(line),
+        });
       }
     }
   });
 
   wakeProcess.stderr.on("data", (data) => {
-    console.error("[WAKE] Error:", data.toString());
+    console.error("[WAKE] stderr", {
+      message: sanitizeText(data.toString()),
+    });
   });
 
   wakeProcess.on("close", () => {
@@ -100,7 +152,10 @@ function start(onWake) {
   });
 
   wakeProcess.on("error", (err) => {
-    console.error("[WAKE] Process error:", err?.message || err);
+    console.error("[WAKE] Process error", safeErrorMetadata(err, {
+      component: "wake-word",
+      operation: "process",
+    }));
     wakeProcess = null;
     scheduleRestart();
   });

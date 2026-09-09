@@ -272,7 +272,23 @@ function changePassword({ currentPassword, newPassword }) {
   return { success: true };
 }
 
-function deleteAccount({ password }) {
+function finishDeleteAccount(userId) {
+  const chats = workspaceDb.queryAll("SELECT id FROM chat_sessions WHERE user_id = ?", [userId]);
+  for (const chat of chats) {
+    workspaceDb.run("DELETE FROM messages WHERE chat_id = ?", [chat.id]);
+  }
+  workspaceDb.run("DELETE FROM chat_sessions WHERE user_id = ?", [userId]);
+  workspaceDb.run("DELETE FROM user_memories WHERE user_id = ?", [userId]);
+  workspaceDb.run("DELETE FROM users WHERE id = ?", [userId]);
+
+  const userDir = path.join(workspaceDb.DATA_DIR, "users", userId);
+  fs.rmSync(userDir, { recursive: true, force: true });
+
+  setCurrentUser(null);
+  return { success: true };
+}
+
+function deleteAccount({ password }, options = {}) {
   if (!currentUserId) return { error: "Not logged in." };
 
   const row = workspaceDb.queryOne("SELECT * FROM users WHERE id = ?", [currentUserId]);
@@ -281,19 +297,38 @@ function deleteAccount({ password }) {
     return { error: "Password is incorrect." };
   }
 
-  const chats = workspaceDb.queryAll("SELECT id FROM chat_sessions WHERE user_id = ?", [currentUserId]);
-  for (const chat of chats) {
-    workspaceDb.run("DELETE FROM messages WHERE chat_id = ?", [chat.id]);
+  if (typeof options.beforeDeleteUserData === "function") {
+    const userId = currentUserId;
+    return Promise.resolve()
+      .then(() => options.beforeDeleteUserData(userId))
+      .then((cleanup) => {
+        if (cleanup?.error) {
+          return {
+            error: "Account deletion could not complete because document cleanup failed.",
+            code: cleanup.code || cleanup.error,
+          };
+        }
+        return finishDeleteAccount(userId);
+      })
+      .catch((error) => ({
+        error: "Account deletion could not complete because document cleanup failed.",
+        code: error?.code || error?.message || "DOCUMENT_CLEANUP_FAILED",
+      }));
   }
-  workspaceDb.run("DELETE FROM chat_sessions WHERE user_id = ?", [currentUserId]);
-  workspaceDb.run("DELETE FROM user_memories WHERE user_id = ?", [currentUserId]);
-  workspaceDb.run("DELETE FROM users WHERE id = ?", [currentUserId]);
 
-  const userDir = path.join(workspaceDb.DATA_DIR, "users", currentUserId);
-  fs.rmSync(userDir, { recursive: true, force: true });
+  return finishDeleteAccount(currentUserId);
+}
 
-  setCurrentUser(null);
-  return { success: true };
+function chatBelongsToCurrentUser(chatId) {
+  if (!currentUserId) return false;
+  if (!chatId) return false;
+
+  const chat = workspaceDb.queryOne(
+    "SELECT id FROM chat_sessions WHERE id = ? AND user_id = ?",
+    [chatId, currentUserId]
+  );
+
+  return Boolean(chat);
 }
 
 function createChat(title = "New Chat") {
@@ -478,6 +513,7 @@ module.exports = {
   DEFAULT_USERNAME,
   addMessage,
   changePassword,
+  chatBelongsToCurrentUser,
   createAccount,
   createChat,
   deleteAccount,

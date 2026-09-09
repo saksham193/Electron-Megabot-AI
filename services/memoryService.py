@@ -111,6 +111,12 @@ for line in sys.stdin:
                 "count": len(memories)
             }), flush=True)
 
+        elif data["type"] == "shutdown":
+            print(json.dumps({
+                "status": "memory_service_shutdown"
+            }), flush=True)
+            break
+
     except Exception as e:
         print(json.dumps({
             "id": data.get("id") if "data" in locals() else None,

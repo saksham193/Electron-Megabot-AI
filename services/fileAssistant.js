@@ -241,6 +241,8 @@ async function handleFolderSummary(message, askAI) {
 }
 
 async function handle(message, options = {}) {
+  if (options.isCurrentAttachmentRequest) return null;
+
   if (!isFileAssistantCommand(message)) return null;
 
   const text = normalizeText(message);

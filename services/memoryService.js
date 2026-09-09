@@ -2,8 +2,9 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const workspaceDb = require("./workspaceDb");
+const { getMemoryStorePath } = require("./runtimePaths");
 
-const LEGACY_STORE_PATH = path.join(process.cwd(), "memory_store.json");
+const LEGACY_STORE_PATH = getMemoryStorePath();
 const MIGRATION_FLAG = "phase11_memory_migrated";
 
 const CATEGORIES = {

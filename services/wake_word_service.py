@@ -8,7 +8,10 @@ from vosk import KaldiRecognizer, Model
 
 SAMPLE_RATE = 16000
 MODEL_BASE = os.path.join(os.path.dirname(__file__), "vosk_models")
-MODEL_PATH = os.path.join(MODEL_BASE, "vosk-model-small-en-us-0.15")
+MODEL_PATH = os.path.abspath(os.environ.get(
+    "MEGABOT_VOSK_MODEL_PATH",
+    os.path.join(MODEL_BASE, "vosk-model-small-en-us-0.15"),
+))
 
 
 def emit(payload):

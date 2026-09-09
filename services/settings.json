@@ -1,7 +1,6 @@
 {
   "use_ollama": true,
   "ollama_model": "llama3.2:3b",
-  "openai_api_key": "",
   "auto_read_responses": false,
   "wake_word_enabled": false
 }

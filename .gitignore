@@ -5,6 +5,9 @@ node_modules/
 dist/
 build/
 release/
+release-input/
+release-distribution/
+release-installer/
 out/
 
 # Logs
@@ -17,6 +20,10 @@ npm-debug.log*
 .env.local
 .env.production
 .env.*.local
+*.p12
+*.pfx
+certs/
+signing/
 
 # IDE
 .vscode/
@@ -46,9 +53,22 @@ document_store.json
 tmp/
 temp/
 temp_ocr/
+temp_poppler/
+release-packaging-audit-*/
+.audit_tmp/
+verify_runner_app/
+userData/
+/settings.json
+AUDIT_REPORT.md
+phase4_ui_csp_harness.js
+phase5_voice_electron_harness.js
 coverage/
 phase*_verify_tmp/
 .phase*_verify_tmp/
+*-smoke-status.json
+Megabot-*-sbom.cdx.json
+Megabot-*-release-manifest.json
+SHA256SUMS.txt
 
 # Local OCR language data (downloaded by Tesseract when needed)
 eng.traineddata

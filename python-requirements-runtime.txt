@@ -1,0 +1,33 @@
+# Megabot Python runtime requirements for deterministic packaged worker builds.
+#
+# document worker - mandatory and bundled into the Phase 6C release input
+# Purpose: persisted PDF text extraction when renderer-extracted text is not supplied.
+# License: BSD-3-Clause. Native runtime: none beyond the bundled Python runtime.
+# Network access: none.
+pypdf==6.8.0
+
+# document worker build tool - pinned, used only by scripts/build-python-workers.js
+# Purpose: create a self-contained one-directory worker executable.
+# License: GPLv2-or-later with PyInstaller bootloader exception.
+# Network access: package download during the controlled build step only.
+pyinstaller==6.21.0
+
+# tts worker - bundled into the standalone TTS worker
+# Purpose: local text-to-speech through Windows SAPI.
+# License: MPL-2.0.
+pyttsx3==2.99
+pywin32==311
+comtypes==1.4.13
+
+# speech and wake-word workers - bundled into standalone workers
+# Purpose: offline microphone recognition/wake word.
+# Licenses: sounddevice MIT; vosk Apache-2.0.
+numpy==2.2.6
+sounddevice==0.5.5
+vosk==0.3.45
+
+# Inactive legacy memory worker dependencies are intentionally excluded.
+# Current persistent memory uses services/memoryService.js and workspace.sqlite.
+#
+# OCR remains optional unless a packaged pdftoppm binary and its notices are
+# supplied under resources/bin.
